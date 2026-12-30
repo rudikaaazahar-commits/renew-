@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23ff007f%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2232%22 fill=%22white%22>SO</text></svg>">
+  <title>Рулетка челенджів — Standoff 2 LIVE</title>
+  <style>
+    :root {
+      --bg: #070912;
+      --panel: #111629;
+      --cyan: #00f0ff;
+      --pink: #ff007f;
+      --yellow: #ffd60a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% -10%, #1b2146 0, var(--bg) 68%);
+      user-select: none;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+    .top-bar, .id-row, .controls, .brand, .id-banner, .id-info {
+      display: flex;
+      align-items: center;
+    }
+    .top-bar { justify-content: space-between; gap: 8px; }
+    .brand { gap: 7px; }
+    .brand-badge {
+      border-radius: 7px;
+      padding: 4px 7px;
+      background: linear-gradient(135deg, var(--pink), #ff6b00);
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(255,0,127,.5);
+    }
+    h1 { margin: 0; font-size: 16px; text-shadow: 0 0 10px rgba(0,240,255,.45); }
+    .controls { gap: 6px; }
+    .icon-btn, .mode-btn, .copy-btn {
+      border: 1px solid rgba(0,240,255,.35);
+      color: var(--text);
+      background: rgba(17,22,41,.94);
+      height: 36px;
+      border-radius: 10px;
+    }
+    .icon-btn { min-width: 36px; padding: 0 9px; font-weight: 800; }
+    .icon-btn.active { background: rgba(0,240,255,.16); border-color: var(--cyan); }
+    .mode-btn {
+      padding: 0 10px;
+      border-color: var(--pink);
+      background: linear-gradient(135deg, rgba(139,92,246,.35), rgba(255,0,127,.35));
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .mode-btn:active, .icon-btn:active, button:active { transform: scale(.94); }
+    .id-row { width: 100%; }
+    .id-banner {
+      width: 100%;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--cyan);
+      border-radius: 11px;
+      padding: 5px 8px;
+      background: linear-gradient(90deg, rgba(0,240,255,.12), rgba(139,92,246,.15));
+    }
+    .id-info { gap: 6px; overflow: hidden; white-space: nowrap; }
+    .id-label { color: var(--yellow); font-size: 11px; font-weight: 900; text-transform: uppercase; }
+    .id-value { font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0,240,255,.65); }
+    .copy-btn {
+      flex-shrink: 0;
+      height: 29px;
+      border: 0;
+      padding: 0 9px;
+      color: white;
+      background: linear-gradient(135deg, var(--cyan), #0077ff);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .main-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: min(84vw, 54vh, 430px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .wheel-glow {
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      background: conic-gradient(var(--cyan), #8b5cf6, var(--pink), #ff6b00, var(--cyan));
+      filter: blur(13px);
+      opacity: .48;
+      animation: glow 3s ease-in-out infinite alternate;
+    }
+    @keyframes glow { to { opacity: .68; transform: scale(1.015); } }
+    canvas#wheel { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 50%; }
+    .pointer {
+      position: absolute;
+      z-index: 5;
+      top: -12px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 28px solid #fff;
+      filter: drop-shadow(0 0 8px var(--yellow)) drop-shadow(0 3px 5px rgba(0,0,0,.65));
+      transform-origin: 50% 8px;
+      transition: transform .06s;
+    }
+    .pointer:after {
+      content: "";
+      position: absolute;
+      top: -26px;
+      left: -8px;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 18px solid var(--yellow);
+    }
+    .center {
+      position: absolute;
+      z-index: 4;
+      width: 22%;
+      aspect-ratio: 1;
+      border: 3px solid var(--cyan);
+      border-radius: 50%;
+      color: white;
+      background: radial-gradient(circle at 30% 30%, #303863, #0f1326);
+      box-shadow: 0 0 16px rgba(0,240,255,.6), inset 0 0 10px rgba(0,0,0,.8);
+      font-size: clamp(11px, 3vw, 16px);
+      font-weight: 900;
+    }
+    .action-panel { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 8px; }
+    .spin {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 14px;
+      color: white;
+      background: linear-gradient(135deg, var(--cyan), #0077ff 45%, var(--pink));
+      background-size: 200% 200%;
+      box-shadow: 0 6px 22px rgba(0,240,255,.35);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      animation: grad 4.5s ease infinite;
+    }
+    @keyframes grad { 50% { background-position: 100% 50%; } }
+    .spin:disabled { opacity: .55; cursor: wait; }
+    .history {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 11px;
+      padding: 7px 10px;
+      background: rgba(17,22,41,.8);
+      scrollbar-width: none;
+    }
+    .history-label { color: var(--cyan); font-size: 11px; font-weight: 900; }
+    .history-items { display: flex; gap: 6px; }
+    .history-pill, .history-empty {
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+    .history-pill { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+    .history-empty { color: var(--muted); }
+    body.mini .app { padding: 6px; gap: 5px; }
+    body.mini .brand, body.mini .history, body.mini .id-label { display: none; }
+    body.mini .wheel-wrap { width: min(82vw, 62vh, 320px); }
+    body.mini .main-stage { gap: 6px; }
+    body.mini .spin { height: 44px; font-size: 16px; }
+    body.mini .icon-btn, body.mini .mode-btn { height: 30px; min-width: 30px; }
+    @media (orientation: landscape) and (max-height: 600px) {
+      .app { padding: 6px 12px; }
+      .main-stage { flex-direction: row; justify-content: space-evenly; }
+      .wheel-wrap { width: min(74vh, 44vw, 390px); }
+      .action-panel { width: 45%; max-width: 360px; }
+    }
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(5,7,15,.82);
+      backdrop-filter: blur(7px);
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(0,240,255,.35);
+      border-radius: 20px;
+      padding: 18px;
+      background: var(--panel);
+      box-shadow: 0 0 36px rgba(0,240,255,.25);
+    }
+    .result-modal { text-align: center; align-items: center; border: 2px solid var(--yellow); }
+    .result-tag {
+      border: 1px solid rgba(255,214,10,.4);
+      border-radius: 999px;
+      padding: 4px 11px;
+      color: var(--yellow);
+      background: rgba(255,214,10,.15);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .result-text { font-size: 24px; font-weight: 900; line-height: 1.25; }
+    .result-actions { width: 100%; display: flex; gap: 8px; }
+    .secondary, .primary { height: 44px; flex: 1; border-radius: 12px; color: white; font-weight: 800; }
+    .secondary { border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); }
+    .primary { border: 0; background: linear-gradient(135deg, var(--cyan), #0077ff); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; }
+    .modal-header h2 { margin: 0; font-size: 17px; }
+    .add-row { display: flex; gap: 8px; }
+    .add-input {
+      min-width: 0;
+      flex: 1;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 10px;
+      outline: 0;
+      padding: 0 11px;
+      color: white;
+      background: #080b16;
+    }
+    .add-input:focus { border-color: var(--cyan); }
+    .add-btn { border: 0; border-radius: 10px; padding: 0 14px; color: white; background: linear-gradient(135deg, var(--cyan), #0077ff); font-weight: 900; }
+    .challenge-list { max-height: 48vh; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+    .challenge-item { display: flex; align-items: center; gap: 9px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 9px 10px; background: rgba(255,255,255,.05); }
+    .challenge-item.disabled { opacity: .45; }
+    .challenge-item input { width: 20px; height: 20px; accent-color: var(--cyan); }
+    .challenge-name { flex: 1; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    .del-btn { width: 32px; height: 32px; border: 1px solid rgba(255,0,127,.35); border-radius: 8px; background: rgba(255,0,127,.18); }
+    .modal-footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+    .reset { height: 30px; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; color: var(--muted); background: transparent; }
+    #confetti { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; pointer-events: none; }
+    .toast {
+      position: fixed;
+      z-index: 120;
+      bottom: 16px;
+      left: 50%;
+      max-width: calc(100% - 24px);
+      transform: translate(-50%, 80px);
+      border: 1px solid var(--cyan);
+      border-radius: 11px;
+      padding: 9px 16px;
+      background: #1e293b;
+      font-size: 14px;
+      font-weight: 800;
+      opacity: 0;
+      transition: .22s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand"><span class="brand-badge">SO2 LIVE</span><h1>Рулетка челенджів</h1></div>
+      <div class="controls">
+        <button class="mode-btn" id="miniBtn">📱 Міні-режим</button>
+        <button class="icon-btn active" id="soundBtn" title="Звук">🔊</button>
+        <button class="icon-btn" id="settingsBtn" title="Налаштування">⚙️ <span id="count">10</span></button>
+        <button class="icon-btn" id="fullscreenBtn" title="На весь екран">⛶</button>
+      </div>
+    </header>
+    <div class="id-row">
+      <div class="id-banner">
+        <div class="id-info"><span class="id-label">🎮 SO2</span><span class="id-value">ID: 293517055</span></div>
+        <button class="copy-btn" id="copyBtn">Копіювати</button>
+      </div>
+    </div>
+    <main class="main-stage">
+      <div class="wheel-wrap">
+        <div class="wheel-glow"></div>
+        <div class="pointer" id="pointer"></div>
+        <canvas id="wheel"></canvas>
+        <button class="center" id="centerSpin">SO2</button>
+      </div>
+      <div class="action-panel">
+        <button class="spin" id="spinBtn">🎲 КРУТИТИ</button>
+        <div class="history">
+          <span class="history-label">Останні:</span>
+          <div class="history-items" id="history"><span class="history-empty">Поки порожньо — крути!</span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="backdrop" id="resultModal">
+    <div class="modal result-modal">
+      <span class="result-tag">🎯 Випав челендж</span>
+      <div class="result-text" id="resultText"></div>
+      <div class="result-actions">
+        <button class="secondary" id="closeResult">Зрозуміло</button>
+        <button class="primary" id="spinAgain">Крутити ще</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ Список челенджів</h2>
+        <button class="icon-btn" id="closeSettings">✕</button>
+      </div>
+      <div class="add-row">
+        <input class="add-input" id="challengeInput" maxlength="48" placeholder="Челендж від чату TikTok...">
+        <button class="add-btn" id="addBtn">Додати</button>
+      </div>
+      <div class="challenge-list" id="challengeList"></div>
+      <div class="modal-footer">
+        <span id="modalStats">Активних: 10</span>
+        <button class="reset" id="resetBtn">Скинути до стандартних</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PLAYER_ID = "293517055";
+    const STORAGE = "so2_live_challenges_v3";
+    const HISTORY_STORAGE = "so2_live_history_v3";
+    const MINI_STORAGE = "so2_live_mini_v3";
+    const defaults = [
+      "Тільки USP / пістолет",
+      "Без прицілу (No Scope з AWM)",
+      "Тільки дробовики",
+      "Тільки ножі / гранати",
+      "Рандомна сенса",
+      "Без броні весь раунд",
+      "Тільки АКР / М4 (без прицілу)",
+      "Присів — не вставай",
+      "Купуй те, що скаже чат",
+      "Своя зброя на вибір"
+    ];
+    const colors = ["#00b4d8","#ff007f","#7b2cbf","#ff6b00","#00c896","#3a86ff","#e63946","#8b5cf6","#f59e0b","#06d6a0"];
+
+    const wheel = document.getElementById("wheel");
+    const ctx = wheel.getContext("2d");
+    const confetti = document.getElementById("confetti");
+    const cctx = confetti.getContext("2d");
+    let challenges = load(STORAGE, null);
+    if (!Array.isArray(challenges) || !challenges.length) {
+      challenges = defaults.map((text, i) => ({ id: "def_" + i, text, enabled: true }));
+    }
+    let history = load(HISTORY_STORAGE, []);
+    let angle = 0;
+    let spinning = false;
+    let sound = true;
+    let audio;
+
+    function load(key, fallback) {
+      try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch (_) { return fallback; }
+    }
+    function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+    function active() { return challenges.filter(item => item.enabled); }
+    function escapeText(text) { const el = document.createElement("span"); el.textContent = text; return el.innerHTML; }
+    function toast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function ensureAudio() {
+      if (!sound) return null;
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      return audio;
+    }
+    function tick() {
+      const ac = ensureAudio(); if (!ac) return;
+      const osc = ac.createOscillator(), gain = ac.createGain(), now = ac.currentTime;
+      osc.frequency.setValueAtTime(700, now); osc.frequency.exponentialRampToValueAtTime(220, now + .04);
+      gain.gain.setValueAtTime(.12, now); gain.gain.exponentialRampToValueAtTime(.001, now + .045);
+      osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + .05);
+    }
+    function winSound() {
+      const ac = ensureAudio(); if (!ac) return;
+      [523.25,659.25,783.99,1046.5].forEach((freq,i) => {
+        const osc = ac.createOscillator(), gain = ac.createGain(), now = ac.currentTime + i*.08;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(.001, now); gain.gain.linearRampToValueAtTime(.1, now+.02); gain.gain.exponentialRampToValueAtTime(.001, now+.38);
+        osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now+.42);
+      });
+    }
+
+    function resize() {
+      const size = Math.max(150, Math.floor(wheel.parentElement.clientWidth));
+      const dpr = window.devicePixelRatio || 1;
+      wheel.width = size * dpr; wheel.height = size * dpr;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      confetti.width = innerWidth; confetti.height = innerHeight;
+      draw(size);
+    }
+    function wrap(text, max) {
+      const words = text.split(" "), lines = []; let line = "";
+      words.forEach(word => {
+        if ((line + " " + word).trim().length <= max) line = (line + " " + word).trim();
+        else { if (line) lines.push(line); line = word; }
+      });
+      if (line) lines.push(line);
+      return lines.length > 2 ? [lines[0], lines[1].slice(0,12)+"…"] : lines;
+    }
+    function draw(size) {
+      const items = active(), r = size/2;
+      ctx.clearRect(0,0,size,size);
+      if (!items.length) {
+        ctx.beginPath(); ctx.arc(r,r,r-6,0,Math.PI*2); ctx.fillStyle="#1e293b"; ctx.fill();
+        ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.font="bold 14px sans-serif"; ctx.fillText("Немає активних",r,r); return;
+      }
+      const arc = Math.PI*2/items.length;
+      ctx.save(); ctx.translate(r,r); ctx.rotate(angle);
+      items.forEach((item,i) => {
+        const start = i*arc-Math.PI/2, end = start+arc;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r-5,start,end); ctx.closePath();
+        ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+        ctx.strokeStyle="#070912"; ctx.lineWidth=2; ctx.stroke();
+        ctx.save(); ctx.rotate(start+arc/2); ctx.textAlign="right"; ctx.textBaseline="middle";
+        const font = Math.max(9,Math.min(13.5,size*(items.length>10?.029:.034)));
+        ctx.font=`800 ${font}px sans-serif`; ctx.fillStyle="#fff"; ctx.shadowColor="rgba(0,0,0,.75)"; ctx.shadowBlur=4;
+        const lines=wrap(item.text,items.length>10?14:16), textR=r-15;
+        if(lines.length===1) ctx.fillText(lines[0],textR,0);
+        else { ctx.fillText(lines[0],textR,-font*.55); ctx.fillText(lines[1],textR,font*.55); }
+        ctx.restore();
+      });
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(r,r,r-4,0,Math.PI*2); ctx.lineWidth=5; ctx.strokeStyle="#00f0ff"; ctx.stroke();
+      const bulbs=Math.max(12,items.length*2);
+      for(let i=0;i<bulbs;i++) {
+        const a=i*Math.PI*2/bulbs, bx=r+Math.cos(a)*(r-4), by=r+Math.sin(a)*(r-4);
+        ctx.beginPath(); ctx.arc(bx,by,Math.max(2,size*.008),0,Math.PI*2); ctx.fillStyle=i%2?"#ffd60a":"#fff"; ctx.fill();
+      }
+    }
+    function sectorIndex(count) {
+      const normalized=((angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+      const pointer=(Math.PI*2-normalized)%(Math.PI*2);
+      return Math.floor(pointer/(Math.PI*2/count))%count;
+    }
+    function spin() {
+      const items=active();
+      if(spinning) return;
+      if(items.length<2) { toast("Увімкни мінімум 2 челенджі ⚙️"); return; }
+      document.getElementById("resultModal").classList.remove("open");
+      ensureAudio(); spinning=true; document.getElementById("spinBtn").disabled=true;
+      const start=angle, turns=6+Math.random()*4, random=Math.random()*Math.PI*2, target=start+turns*Math.PI*2+random;
+      const duration=4000+Math.random()*1400, began=performance.now(), size=wheel.clientWidth;
+      let last=-1;
+      function frame(now) {
+        const p=Math.min((now-began)/duration,1), eased=1-Math.pow(1-p,4);
+        angle=start+(target-start)*eased;
+        const index=sectorIndex(items.length);
+        if(index!==last) { last=index; tick(); const pointer=document.getElementById("pointer"); pointer.style.transform="translateX(-50%) rotate(-14deg)"; setTimeout(()=>pointer.style.transform="translateX(-50%) rotate(0)",50); }
+        draw(size);
+        if(p<1) requestAnimationFrame(frame);
+        else {
+          spinning=false; document.getElementById("spinBtn").disabled=false;
+          const winner=items[sectorIndex(items.length)];
+          win(winner);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    function win(winner) {
+      winSound();
+      document.getElementById("resultText").textContent=winner.text;
+      document.getElementById("resultModal").classList.add("open");
+      history.unshift(winner.text); history=history.slice(0,5); save(HISTORY_STORAGE,history); renderHistory(); confettiBurst();
+    }
+    let pieces=[], confettiFrame;
+    function confettiBurst() {
+      pieces=[];
+      const palette=["#00f0ff","#ff007f","#ffd60a","#00c896","#8b5cf6","#ff6b00","#fff"];
+      for(let i=0;i<85;i++) pieces.push({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random-.5)*14,vy:Math.random()*-12-4,size:Math.random()*7+4,color:palette[Math.floor(Math.random()*palette.length)],rot:Math.random()*360,vr:(Math.random-.5)*14,life:1});
+      cancelAnimationFrame(confettiFrame); confettiFrame=requestAnimationFrame(updateConfetti);
+    }
+    function updateConfetti() {
+      cctx.clearRect(0,0,confetti.width,confetti.height); let alive=false;
+      pieces.forEach(p=>{
+        p.vy+=.35; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=.009;
+        if(p.life>0&&p.y<confetti.height+20){alive=true;cctx.save();cctx.globalAlpha=Math.max(0,p.life);cctx.translate(p.x,p.y);cctx.rotate(p.rot*Math.PI/180);cctx.fillStyle=p.color;cctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.6);cctx.restore();}
+      });
+      if(alive) confettiFrame=requestAnimationFrame(updateConfetti); else cctx.clearRect(0,0,confetti.width,confetti.height);
+    }
+    function renderHistory() {
+      document.getElementById("history").innerHTML=history.length?history.map(text=>`<span class="history-pill">${escapeText(text)}</span>`).join(""):'<span class="history-empty">Поки порожньо — крути!</span>';
+    }
+    function renderSettings() {
+      document.getElementById("count").textContent=active().length;
+      document.getElementById("modalStats").textContent=`Активних: ${active().length} із ${challenges.length}`;
+      const list=document.getElementById("challengeList"); list.innerHTML="";
+      challenges.forEach((item,index)=>{
+        const row=document.createElement("div"); row.className="challenge-item"+(item.enabled?"":" disabled");
+        const checkbox=document.createElement("input"); checkbox.type="checkbox"; checkbox.checked=item.enabled;
+        checkbox.onchange=()=>{challenges[index].enabled=checkbox.checked;save(STORAGE,challenges);renderSettings();draw(wheel.clientWidth);};
+        const name=document.createElement("span"); name.className="challenge-name"; name.textContent=item.text;
+        const del=document.createElement("button"); del.className="del-btn"; del.textContent="🗑"; del.onclick=()=>{challenges.splice(index,1);save(STORAGE,challenges);renderSettings();draw(wheel.clientWidth);};
+        row.append(checkbox,name,del); list.append(row);
+      });
+    }
+    function addChallenge() {
+      const input=document.getElementById("challengeInput"), text=input.value.trim();
+      if(!text) { toast("Введи назву челенджу!"); return; }
+      challenges.unshift({id:"custom_"+Date.now(),text,enabled:true}); input.value="";
+      save(STORAGE,challenges); renderSettings(); draw(wheel.clientWidth); toast("Челендж додано! ✅");
+    }
+    function applyMini(enabled) {
+      document.body.classList.toggle("mini",enabled);
+      document.getElementById("miniBtn").textContent=enabled?"🖥️ Повний режим":"📱 Міні-режим";
+      save(MINI_STORAGE,enabled); setTimeout(resize,60);
+    }
+
+    document.getElementById("spinBtn").onclick=spin;
+    document.getElementById("centerSpin").onclick=spin;
+    document.getElementById("spinAgain").onclick=spin;
+    document.getElementById("closeResult").onclick=()=>document.getElementById("resultModal").classList.remove("open");
+    document.getElementById("resultModal").onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove("open");};
+    document.getElementById("settingsBtn").onclick=()=>{renderSettings();document.getElementById("settingsModal").classList.add("open");};
+    document.getElementById("closeSettings").onclick=()=>document.getElementById("settingsModal").classList.remove("open");
+    document.getElementById("settingsModal").onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove("open");};
+    document.getElementById("addBtn").onclick=addChallenge;
+    document.getElementById("challengeInput").onkeydown=e=>{if(e.key==="Enter")addChallenge();};
+    document.getElementById("resetBtn").onclick=()=>{
+      challenges=defaults.map((text,i)=>({id:"def_"+i+"_"+Date.now(),text,enabled:true}));
+      save(STORAGE,challenges);renderSettings();draw(wheel.clientWidth);toast("Повернуто стандартний список!");
+    };
+    document.getElementById("soundBtn").onclick=e=>{
+      sound=!sound;e.currentTarget.textContent=sound?"🔊":"🔇";e.currentTarget.classList.toggle("active",sound);toast(sound?"Звук увімкнено":"Звук вимкнено");
+    };
+    document.getElementById("fullscreenBtn").onclick=()=>{
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>toast("Повний екран обмежено браузером"));
+      else document.exitFullscreen?.();
+    };
+    document.getElementById("copyBtn").onclick=()=>{
+      navigator.clipboard?.writeText(PLAYER_ID).then(()=>toast("Скопійовано! ✅")).catch(()=>{
+        const temp=document.createElement("textarea");temp.value=PLAYER_ID;document.body.append(temp);temp.select();
+        try{document.execCommand("copy");toast("Скопійовано! ✅");}catch(_){toast("ID: "+PLAYER_ID);}temp.remove();
+      });
+    };
+    document.getElementById("miniBtn").onclick=()=>applyMini(!document.body.classList.contains("mini"));
+    addEventListener("resize",resize); addEventListener("orientationchange",()=>setTimeout(resize,150));
+    applyMini(load(MINI_STORAGE,false)); renderSettings(); renderHistory(); resize();
+  </script>
+</body>
+</html>
